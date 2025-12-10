@@ -1,0 +1,246 @@
+{% extends "layout.html" %}
+
+{% block title %}Тапсырыс #{{ order.order_id }} - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-left">
+        <h1>
+            <i class="fas fa-receipt"></i>
+            Тапсырыс #{{ order.order_id }}
+            <span class="status-badge status-{{ order.status or 'pending' }}">
+                {{ (order.status or 'pending')|title }}
+            </span>
+        </h1>
+        <p>
+            {{ order.order_date|date_format('%d %B %Y, %H:%M') }} күні жасалды
+            {% if order.username %}
+                менеджер <strong>{{ order.username }}</strong> арқылы
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="header-right">
+        <a href="{{ url_for('orders_page') }}" class="btn btn-outline">
+            <i class="fas fa-arrow-left"></i> Артқа
+        </a>
+        {% if session.role == 'admin' %}
+            <a href="{{ url_for('orders_delete', id=order.order_id) }}"
+               class="btn btn-danger"
+               onclick="return confirm('Бұл тапсырысты жоюға сенімдісіз бе?')">
+                <i class="fas fa-trash"></i> Жою
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="order-details-container">
+    <div class="order-columns">
+        <div class="order-column">
+            <div class="order-section">
+                <h3><i class="fas fa-user"></i> Тұтынушы туралы ақпарат</h3>
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">Аты:</span>
+                        <span class="info-value">{{ order.customer_name }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Телефон:</span>
+                        <span class="info-value">{{ order.phone or 'Көрсетілмеген' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Email:</span>
+                        <span class="info-value">{{ order.email or 'Көрсетілмеген' }}</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Жеткізу мекенжайы:</span>
+                        <span class="info-value">{{ order.shipping_address or 'Көрсетілмеген' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-section">
+                <h3><i class="fas fa-file-alt"></i> Ескертулер</h3>
+                <div class="notes-content">
+                    {{ order.notes or 'Ескертулер жоқ' }}
+                </div>
+            </div>
+        </div>
+
+        <div class="order-column">
+            <div class="order-section">
+                <h3><i class="fas fa-shopping-cart"></i> Тапсырыстағы тауарлар</h3>
+
+                <div class="order-items">
+                    {% for item in items %}
+                    <div class="order-item">
+                        <div class="item-image">
+                            {% if item.image_path %}
+                                <img src="{{ url_for('static', filename=item.image_path) }}"
+                                     alt="{{ item.name }}"
+                                     onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                            {% else %}
+                                <div class="image-placeholder">
+                                    <i class="fas fa-box"></i>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="item-details">
+                            <h4>{{ item.name }}</h4>
+                            {% if item.category %}
+                                <small class="text-muted">{{ item.category }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="item-quantity">
+                            <span class="qty-badge">{{ item.quantity }} ×</span>
+                        </div>
+                        <div class="item-price">
+                            <span class="price">{{ item.price_each|kzt }}</span>
+                            <span class="subtotal">{{ (item.quantity * item.price_each)|kzt }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="order-total">
+                    <div class="total-row">
+                        <span>Жалпы:</span>
+                        <span class="total-amount">{{ order.total|kzt }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="order-payments">
+        <div class="payments-header">
+            <h3><i class="fas fa-credit-card"></i> Төлемдер</h3>
+            {% if due > 0 %}
+                <button type="button" class="btn btn-primary btn-sm"
+                        onclick="document.getElementById('paymentModal').style.display='block'">
+                    <i class="fas fa-plus"></i> Төлем қосу
+                </button>
+            {% endif %}
+        </div>
+
+        {% if payments %}
+        <div class="payments-list">
+            {% for payment in payments %}
+            <div class="payment-item">
+                <div class="payment-info">
+                    <div class="payment-method">
+                        <i class="fas fa-{{ 'money-bill-wave' if payment.method == 'Cash' else 'credit-card' }}"></i>
+                        {{ payment.method }}
+                    </div>
+                    <div class="payment-date">
+                        {{ payment.payment_date|date_format('%d.%m.%Y %H:%M') }}
+                    </div>
+                    {% if payment.transaction_id %}
+                        <div class="payment-transaction">
+                            ID: {{ payment.transaction_id }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="payment-amount">
+                    <span class="amount">{{ payment.amount|kzt }}</span>
+                    <span class="status-badge status-{{ payment.status or 'completed' }}">
+                        {{ (payment.status or 'completed')|title }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <i class="fas fa-credit-card fa-2x"></i>
+            <p>Төлемдер табылмады</p>
+        </div>
+        {% endif %}
+
+        <div class="payments-summary">
+            <div class="summary-row">
+                <span>Тапсырыс сомасы:</span>
+                <span>{{ order.total|kzt }}</span>
+            </div>
+            <div class="summary-row">
+                <span>Төленген:</span>
+                <span class="text-success">{{ paid|kzt }}</span>
+            </div>
+            <div class="summary-row total">
+                <span>Төленуі қалған:</span>
+                <span class="{% if due > 0 %}text-danger{% else %}text-success{% endif %}">
+                    {{ due|kzt }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Төлем қосу модалды терезесі -->
+<div id="paymentModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-plus-circle"></i> Төлем қосу</h3>
+            <span class="close" onclick="document.getElementById('paymentModal').style.display='none'">&times;</span>
+        </div>
+        <form method="POST" action="{{ url_for('orders_pay', id=order.order_id) }}">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="amount">Төлем сомасы (₸) *</label>
+                    <input type="number" id="amount" name="amount"
+                           step="0.01" min="0.01" max="{{ due }}"
+                           value="{{ due if due > 0 else '' }}"
+                           required>
+                    <small>Максималды сома: {{ due|kzt }}</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="method">Төлем әдісі</label>
+                    <select id="method" name="method" class="select-input">
+                        <option value="Қолма-қол ақша">Қолма-қол ақша</option>
+                        <option value="Карта">Карта</option>
+                        <option value="Онлайн">Онлайн</option>
+                        <option value="Банк аударымы">Банк аударымы</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction_id">Транзакция ID</label>
+                    <input type="text" id="transaction_id" name="transaction_id"
+                           placeholderМіндетті емес">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('paymentModal').style.display='none'">
+                    Бас тарту
+                </button>
+                <button type="submit" class="btn btn-primary">Төлем қосу</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Модалды терезені автоматты жабу
+    window.onclick = function(event) {
+        const modal = document.getElementById('paymentModal');
+        if (event.target == modal) {
+            modal.style.display = "none";
+        }
+    }
+
+    // Төлем сомасын шектеу
+    document.getElementById('amount').addEventListener('change', function() {
+        const maxAmount = parseFloat({{ due }});
+        const currentAmount = parseFloat(this.value);
+
+        if (currentAmount > maxAmount) {
+            this.value = maxAmount.toFixed(2);
+            alert(`Сома ${maxAmount.toFixed(2)} ₸ аспауы керек`);
+        }
+    });
+</script>
+{% endblock %}

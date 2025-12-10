@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Сувенир Дүкені{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Навигация -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('home') }}" class="nav-logo">
+                <i class="fas fa-gift"></i>
+                <span>Сувенир Дүкені</span>
+            </a>
+
+            <div class="nav-menu" id="navMenu">
+                <a href="{{ url_for('home') }}" class="nav-link">
+                    <i class="fas fa-home"></i> Басты бет
+                </a>
+                <a href="{{ url_for('products_page') }}" class="nav-link">
+                    <i class="fas fa-shopping-bag"></i> Тауарлар
+                </a>
+
+                {% if session.user_id %}
+                    <a href="{{ url_for('orders_page') }}" class="nav-link">
+                        <i class="fas fa-receipt"></i> Тапсырыстар
+                    </a>
+                    <a href="{{ url_for('profile') }}" class="nav-link">
+                        <i class="fas fa-user"></i> Профиль
+                    </a>
+
+                    {% if session.role == 'admin' %}
+                        <a href="{{ url_for('customers_page') }}" class="nav-link">
+                            <i class="fas fa-users"></i> Тұтынушылар
+                        </a>
+                        <a href="{{ url_for('manage_all') }}" class="nav-link">
+                            <i class="fas fa-tachometer-alt"></i> Басқару
+                        </a>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="nav-auth">
+                {% if session.user_id %}
+                    <span class="user-welcome">Сәлем, {{ session.first_name or session.username }}!</span>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline">
+                        <i class="fas fa-sign-out-alt"></i> Шығу
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline">
+                        <i class="fas fa-sign-in-alt"></i> Кіру
+                    </a>
+                    <a href="{{ url_for('register') }}" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i> Тіркелу
+                    </a>
+                {% endif %}
+            </div>
+
+            <button class="nav-toggle" id="navToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Хабарламалар -->
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash flash-{{ category }}">
+                        <span>{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Негізгі мазмұн -->
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Аяқталуы -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-section">
+                <h3><i class="fas fa-gift"></i> Сувенир Дүкені</h3>
+                <p>Қазақстанның үздік сувенирлері 2024 жылдан бастап</p>
+            </div>
+            <div class="footer-section">
+                <h4>Байланыс</h4>
+                <p><i class="fas fa-phone"></i> +7 (777) 123-45-67</p>
+                <p><i class="fas fa-envelope"></i> info@souvenir.kz</p>
+            </div>
+            <div class="footer-section">
+                <h4>Жылдам сілтемелер</h4>
+                <a href="{{ url_for('home') }}">Басты бет</a>
+                <a href="{{ url_for('products_page') }}">Тауарлар</a>
+                {% if session.user_id %}
+                    <a href="{{ url_for('orders_page') }}">Менің тапсырыстарым</a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2024 Сувенир Дүкені. Барлық құқықтар қорғалған.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Мобильді мәзір
+        document.getElementById('navToggle').addEventListener('click', function() {
+            document.getElementById('navMenu').classList.toggle('show');
+        });
+
+        // Хабарламаларды автоматты түрде жасыру
+        setTimeout(function() {
+            const flashes = document.querySelectorAll('.flash');
+            flashes.forEach(flash => {
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 300);
+            });
+        }, 5000);
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

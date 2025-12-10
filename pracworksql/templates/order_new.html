@@ -1,0 +1,227 @@
+{% extends "layout.html" %}
+
+{% block title %}Жаңа тапсырыс - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-cart-plus"></i> Жаңа тапсырыс жасау</h1>
+    <p>Тапсырыс ресімдеу үшін форманы толтырыңыз</p>
+</div>
+
+<div class="order-form-container">
+    <form method="POST" action="{{ url_for('orders_create') }}" id="orderForm">
+        <div class="order-form-columns">
+            <div class="order-form-column">
+                <h3><i class="fas fa-user"></i> Тұтынушы туралы ақпарат</h3>
+
+                <div class="form-group">
+                    <label for="customer_id">Тұтынушыны таңдаңыз *</label>
+                    <select id="customer_id" name="customer_id" required class="select-input">
+                        <option value="">-- Тұтынушыны таңдаңыз --</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.customer_id }}">
+                                {{ customer.name }}
+                                {% if customer.phone %}({{ customer.phone }}){% endif %}
+                                {% if customer.email %}- {{ customer.email }}{% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="shipping_address">Жеткізу мекенжайы</label>
+                    <textarea id="shipping_address" name="shipping_address"
+                              rows="3" placeholder="Жеткізу мекенжайын көрсетіңіз"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="notes">Тапсырыс бойынша ескертулер</label>
+                    <textarea id="notes" name="notes"
+                              rows="3" placeholder="Қосымша ақпарат..."></textarea>
+                </div>
+            </div>
+
+            <div class="order-form-column">
+                <h3><i class="fas fa-shopping-cart"></i> Тапсырыстағы тауарлар</h3>
+
+                <div class="products-selection">
+                    {% for product in products %}
+                    <div class="product-selection-item">
+                        <div class="product-selection-info">
+                            <div class="product-selection-image">
+                                {% if product.image_path %}
+                                    <img src="{{ url_for('static', filename=product.image_path) }}"
+                                         alt="{{ product.name }}"
+                                         onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                                {% else %}
+                                    <div class="image-placeholder">
+                                        <i class="fas fa-box"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="product-selection-details">
+                                <h4>{{ product.name }}</h4>
+                                <p class="product-price">{{ product.price|kzt }}</p>
+                                <p class="product-stock">
+                                    Қолда бар: <span class="stock-count">{{ product.quantity }}</span> дана.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="product-selection-controls">
+                            <button type="button" class="qty-btn" onclick="decreaseQty({{ product.product_id }})">
+                                <i class="fas fa-minus"></i>
+                            </button>
+                            <input type="number"
+                                   id="qty_{{ product.product_id }}"
+                                   name="qty_{{ product.product_id }}"
+                                   value="0"
+                                   min="0"
+                                   max="{{ product.quantity }}"
+                                   class="qty-input"
+                                   onchange="updateOrderSummary()">
+                            <button type="button" class="qty-btn" onclick="increaseQty({{ product.product_id }}, {{ product.quantity }})">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="order-summary">
+            <h3><i class="fas fa-file-invoice"></i> Тапсырыс қорытындысы</h3>
+
+            <div class="summary-details">
+                <div class="summary-row">
+                    <span>Таңдалған тауарлар:</span>
+                    <span id="selectedItemsCount">0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Жалпы саны:</span>
+                    <span id="totalQuantity">0</span>
+                </div>
+                <div class="summary-row">
+                    <span>Төлемге жалпы:</span>
+                    <span class="total-amount" id="orderTotal">0 ₸</span>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('orders_page') }}" class="btn btn-outline">
+                    <i class="fas fa-arrow-left"></i> Артқа
+                </a>
+                <button type="submit" class="btn btn-primary" id="submitOrderBtn" disabled>
+                    <i class="fas fa-check"></i> Тапсырыс ресімдеу
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Тапсырыс қорытындысын жаңарту
+    function updateOrderSummary() {
+        let selectedItems = 0;
+        let totalQuantity = 0;
+        let totalAmount = 0;
+
+        // Барлық тауарларды алу
+        const products = [
+            {% for product in products %}
+            {
+                id: {{ product.product_id }},
+                price: {{ product.price }},
+                quantity: {{ product.quantity }}
+            },
+            {% endfor %}
+        ];
+
+        // Таңдалған тауарларды санау
+        products.forEach(product => {
+            const qtyInput = document.getElementById(`qty_${product.id}`);
+            if (qtyInput) {
+                const qty = parseInt(qtyInput.value) || 0;
+                if (qty > 0) {
+                    selectedItems++;
+                    totalQuantity += qty;
+                    totalAmount += qty * product.price;
+                }
+            }
+        });
+
+        // Көрсетуді жаңарту
+        document.getElementById('selectedItemsCount').textContent = selectedItems;
+        document.getElementById('totalQuantity').textContent = totalQuantity;
+        document.getElementById('orderTotal').textContent =
+            totalAmount.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸';
+
+        // Жіберу түймесін белсендіру/белсенсіздендіру
+        const submitBtn = document.getElementById('submitOrderBtn');
+        submitBtn.disabled = selectedItems === 0;
+    }
+
+    // Санын көбейту
+    function increaseQty(productId, maxQty) {
+        const input = document.getElementById(`qty_${productId}`);
+        let current = parseInt(input.value) || 0;
+        if (current < maxQty) {
+            input.value = current + 1;
+            updateOrderSummary();
+        }
+    }
+
+    // Санын азайту
+    function decreaseQty(productId) {
+        const input = document.getElementById(`qty_${productId}`);
+        let current = parseInt(input.value) || 0;
+        if (current > 0) {
+            input.value = current - 1;
+            updateOrderSummary();
+        }
+    }
+
+    // URL параметрінен таңдалған тауарды алдын ала жүктеу
+    document.addEventListener('DOMContentLoaded', function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const productId = urlParams.get('product_id');
+
+        if (productId) {
+            const qtyInput = document.getElementById(`qty_${productId}`);
+            if (qtyInput) {
+                qtyInput.value = 1;
+                updateOrderSummary();
+
+                // Тауарға жылжу
+                qtyInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        // Қорытындыны инициализациялау
+        updateOrderSummary();
+
+        // Форманы тексеру
+        document.getElementById('orderForm').addEventListener('submit', function(e) {
+            const customerSelect = document.getElementById('customer_id');
+            if (!customerSelect.value) {
+                e.preventDefault();
+                alert('Тұтынушыны таңдаңыз');
+                customerSelect.focus();
+                return false;
+            }
+
+            if (document.getElementById('selectedItemsCount').textContent === '0') {
+                e.preventDefault();
+                alert('Тапсырысқа кемінде бір тауар қосыңыз');
+                return false;
+            }
+
+            // Тапсырысты растау
+            const total = document.getElementById('orderTotal').textContent;
+            return confirm(`Тапсырысты ${total} сомасына ресімдеу керек пе?`);
+        });
+    });
+</script>
+{% endblock %}

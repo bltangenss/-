@@ -1,0 +1,126 @@
+{% extends "layout.html" %}
+
+{% block title %}Басты бет - Кәдейсыйлар Дүкені{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="hero-content">
+        <h1>Кәдейсыйлар Дүкеніне қош келдіңіз!</h1>
+        <p class="hero-subtitle">Қазақстаннан бірегей кәдейсыйлар және сыйлықтар</p>
+        {% if not session.user_id %}
+            <div class="hero-buttons">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-user-plus"></i> Қосылу
+                </a>
+                <a href="{{ url_for('products_page') }}" class="btn btn-outline btn-lg">
+                    <i class="fas fa-shopping-bag"></i> Тауарларды қарау
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.customers }}</h3>
+            <p>Қанағаттанған тұтынушылар</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-box-open"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.products }}</h3>
+            <p>Каталогтағы тауарлар</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-receipt"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.orders }}</h3>
+            <p>Орындалған тапсырыстар</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">
+            <i class="fas fa-tenge"></i>
+        </div>
+        <div class="stat-content">
+            <h3>{{ stats.revenue|int|kzt }}</h3>
+            <p>Жалпы табыс</p>
+        </div>
+    </div>
+</div>
+
+{% if featured_products %}
+<div class="section">
+    <h2 class="section-title">Ұсынылатын тауарлар</h2>
+    <div class="products-grid">
+        {% for product in featured_products %}
+        <div class="product-card">
+            <div class="product-image">
+                {% if product.image_path %}
+                    <img src="{{ url_for('static', filename=product.image_path) }}"
+                         alt="{{ product.name }}"
+                         onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                {% else %}
+                    <img src="{{ url_for('static', filename='images/placeholder.jpg') }}"
+                         alt="{{ product.name }}">
+                {% endif %}
+            </div>
+            <div class="product-info">
+                <h3 class="product-title">{{ product.name }}</h3>
+                <p class="product-price">{{ product.price|kzt }}</p>
+                <div class="product-meta">
+                    <span class="stock-badge {% if product.quantity > 0 %}in-stock{% else %}out-of-stock{% endif %}">
+                        {% if product.quantity > 0 %}Қолда бар: {{ product.quantity }}{% else %}Қолда жоқ{% endif %}
+                    </span>
+                </div>
+                <div class="product-actions">
+                    <a href="{{ url_for('products_page') }}" class="btn btn-outline btn-sm">
+                        <i class="fas fa-eye"></i> Толығырақ
+                    </a>
+                    {% if product.quantity > 0 %}
+                    <a href="{{ url_for('orders_new') }}" class="btn btn-primary btn-sm">
+                        <i class="fas fa-cart-plus"></i> Тапсыру
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="features">
+    <div class="feature">
+        <div class="feature-icon">
+            <i class="fas fa-shipping-fast"></i>
+        </div>
+        <h3>Жылдам жеткізу</h3>
+        <p>Қазақстан бойынша 3-7 күнде жеткізу</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">
+            <i class="fas fa-shield-alt"></i>
+        </div>
+        <h3>Сапа кепілдігі</h3>
+        <p>Барлық тауарлар қатаң сапа бақылауынан өтеді</p>
+    </div>
+    <div class="feature">
+        <div class="feature-icon">
+            <i class="fas fa-headset"></i>
+        </div>
+        <h3>Қолдау 24/7</h3>
+        <p>Біздің қолдау қызметі әрқашан көмектесуге дайын</p>
+    </div>
+</div>
+{% endblock %}

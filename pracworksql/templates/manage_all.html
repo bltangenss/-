@@ -1,0 +1,261 @@
+{% extends "layout.html" %}
+
+{% block title %}Басқару панелі - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-tachometer-alt"></i> Басқару панелі</h1>
+    <p>Жүйенің барлық деректеріне шолу</p>
+</div>
+
+<div class="dashboard">
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <div class="stat-icon bg-primary">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ rows|length }}</h3>
+                <p>Тұтынушылар</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-success">
+                <i class="fas fa-box-open"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ products_rows|length }}</h3>
+                <p>Тауарлар</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-warning">
+                <i class="fas fa-receipt"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ orders_rows|length }}</h3>
+                <p>Тапсырыстар</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon bg-danger">
+                <i class="fas fa-tenge"></i>
+            </div>
+            <div class="stat-content">
+                <h3>{{ orders_rows|sum(attribute='total')|int|kzt }}</h3>
+                <p>Табыс</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-tabs">
+        <div class="tabs">
+            <button class="tab-link active" onclick="openTab(event, 'customers')">
+                <i class="fas fa-users"></i> Тұтынушылар
+            </button>
+            <button class="tab-link" onclick="openTab(event, 'products')">
+                <i class="fas fa-box-open"></i> Тауарлар
+            </button>
+            <button class="tab-link" onclick="openTab(event, 'orders')">
+                <i class="fas fa-receipt"></i> Тапсырыстар
+            </button>
+        </div>
+
+        <div id="customers" class="tab-content active">
+            <h3>Соңғы тұтынушылар</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Аты</th>
+                            <th>Телефон</th>
+                            <th>Email</th>
+                            <th>Тіркелу күні</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for customer in rows[:10] %}
+                        <tr>
+                            <td>#{{ customer.customer_id }}</td>
+                            <td>
+                                <div class="customer-info">
+                                    {% if customer.avatar_path %}
+                                        <img src="{{ url_for('static', filename=customer.avatar_path) }}"
+                                             class="avatar-xs"
+                                             onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+                                    {% endif %}
+                                    <span>{{ customer.name }}</span>
+                                </div>
+                            </td>
+                            <td>{{ customer.phone or '—' }}</td>
+                            <td>{{ customer.email or '—' }}</td>
+                            <td>{{ customer.created_at|date_format('%d.%m.%Y') }}</td>
+                            <td>
+                                <a href="{{ url_for('customers_page') }}" class="btn btn-outline btn-sm">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('customers_page') }}" class="btn btn-outline">
+                    <i class="fas fa-list"></i> Барлық тұтынушылар
+                </a>
+            </div>
+        </div>
+
+        <div id="products" class="tab-content">
+            <h3>Соңғы тауарлар</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Атауы</th>
+                            <th>Бағасы</th>
+                            <th>Саны</th>
+                            <th>Санаты</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products_rows[:10] %}
+                        <tr>
+                            <td>#{{ product.product_id }}</td>
+                            <td>
+                                <div class="product-info">
+                                    {% if product.image_path %}
+                                        <img src="{{ url_for('static', filename=product.image_path) }}"
+                                             class="avatar-xs"
+                                             onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+                                    {% endif %}
+                                    <span>{{ product.name }}</span>
+                                </div>
+                            </td>
+                            <td>{{ product.price|kzt }}</td>
+                            <td>
+                                <span class="stock-badge {% if product.quantity > 0 %}in-stock{% else %}out-of-stock{% endif %}">
+                                    {{ product.quantity }}
+                                </span>
+                            </td>
+                            <td>{{ product.category or '—' }}</td>
+                            <td>
+                                <a href="{{ url_for('products_page') }}" class="btn btn-outline btn-sm">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('products_page') }}" class="btn btn-outline">
+                    <i class="fas fa-list"></i> Барлық тауарлар
+                </a>
+            </div>
+        </div>
+
+        <div id="orders" class="tab-content">
+            <h3>Соңғы тапсырыстар</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Күні</th>
+                            <th>Тұтынушы</th>
+                            <th>Сома</th>
+                            <th>Күйі</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders_rows[:10] %}
+                        <tr>
+                            <td>#{{ order.order_id }}</td>
+                            <td>{{ order.order_date|date_format('%d.%m.%Y') }}</td>
+                            <td>{{ order.customer_name }}</td>
+                            <td>{{ order.total|kzt }}</td>
+                            <td>
+                                <span class="status-badge status-{{ order.status or 'pending' }}">
+                                    {{ (order.status or 'pending')|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('orders_view', id=order.order_id) }}"
+                                   class="btn btn-outline btn-sm">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('orders_page') }}" class="btn btn-outline">
+                    <i class="fas fa-list"></i> Барлық тапсырыстар
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="quick-actions">
+        <h3><i class="fas fa-bolt"></i> Жылдам әрекеттер</h3>
+        <div class="actions-grid">
+            <a href="{{ url_for('orders_new') }}" class="action-card">
+                <div class="action-icon bg-primary">
+                    <i class="fas fa-cart-plus"></i>
+                </div>
+                <span>Жаңа тапсырыс</span>
+            </a>
+            <a href="{{ url_for('products_page') }}" class="action-card">
+                <div class="action-icon bg-success">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <span>Тауар қосу</span>
+            </a>
+            <a href="{{ url_for('customers_page') }}" class="action-card">
+                <div class="action-icon bg-warning">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <span>Жаңа тұтынушы</span>
+            </a>
+            <a href="{{ url_for('debug_schema') }}" class="action-card">
+                <div class="action-icon bg-info">
+                    <i class="fas fa-database"></i>
+                </div>
+                <span>Дерекқор</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Басқару панеліндегі қоймалар
+    function openTab(evt, tabName) {
+        const tabContents = document.getElementsByClassName("tab-content");
+        for (let i = 0; i < tabContents.length; i++) {
+            tabContents[i].style.display = "none";
+            tabContents[i].classList.remove("active");
+        }
+        
+        const tabLinks = document.getElementsByClassName("tab-link");
+        for (let i = 0; i < tabLinks.length; i++) {
+            tabLinks[i].classList.remove("active");
+        }
+        
+        document.getElementById(tabName).style.display = "block";
+        document.getElementById(tabName).classList.add("active");
+        evt.currentTarget.classList.add("active");
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+
+{% block title %}Кіру тыйым салынған - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="error-container">
+    <div class="error-content">
+        <div class="error-icon">
+            <i class="fas fa-lock"></i>
+        </div>
+        <h1>403</h1>
+        <h2>Кіру тыйым салынған</h2>
+        <p>Сізде бұл бетке кіруге құқық жоқ.</p>
+        <div class="error-actions">
+            <a href="{{ url_for('home') }}" class="btn btn-primary">
+                <i class="fas fa-home"></i> Басты бетке
+            </a>
+            {% if not session.user_id %}
+                <a href="{{ url_for('login') }}" class="btn btn-outline">
+                    <i class="fas fa-sign-in-alt"></i> Кіру
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

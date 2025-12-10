@@ -1,0 +1,185 @@
+{% extends "layout.html" %}
+
+{% block title %}Дерекқор схемасы - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-database"></i> Дерекқор схемасын тексеру</h1>
+    <p>Кестелер құрылымы мен деректерін қарау</p>
+</div>
+
+<div class="debug-actions">
+    <a href="{{ url_for('debug_clear_test_data') }}"
+       class="btn btn-warning"
+       onclick="return confirm('Барлық сынақ деректерін тазалау керек пе? Бұл операция қайтымсыз!')">
+        <i class="fas fa-broom"></i> Сынақ деректерін тазалау
+    </a>
+    <a href="{{ url_for('home') }}" class="btn btn-outline">
+        <i class="fas fa-arrow-left"></i> Артқа
+    </a>
+</div>
+
+{% for table in tables %}
+<div class="table-section">
+    <h3>
+        <i class="fas fa-table"></i>
+        {{ table.name }}
+        <span class="badge">{{ table.count }} жазба</span>
+    </h3>
+
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Өріс аты</th>
+                    <th>Түрі</th>
+                    <th>NULL</th>
+                    <th>Әдепкі</th>
+                    <th>Кілт</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for column in table.columns %}
+                <tr>
+                    <td>{{ column.cid }}</td>
+                    <td>
+                        <strong>{{ column.name }}</strong>
+                        {% if column.pk %}
+                            <span class="badge badge-primary">PK</span>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ column.type }}</code></td>
+                    <td>{{ '✓' if column.notnull == 0 else '✗' }}</td>
+                    <td><code>{{ column.dflt_value or '—' }}</code></td>
+                    <td>
+                        {% if column.pk %}
+                            <span class="text-primary">PRIMARY</span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if table.count > 0 and table.count <= 50 %}
+        <div class="mt-3">
+            <button class="btn btn-outline btn-sm"
+                    type="button"
+                    data-toggle="collapse"
+                    data-target="#data-{{ table.name }}">
+                <i class="fas fa-eye"></i> Деректерді көрсету ({{ table.count }})
+            </button>
+        </div>
+
+        <div class="collapse" id="data-{{ table.name }}">
+            <div class="mt-3">
+                <h5>Кесте деректері:</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                {% for column in table.columns %}
+                                    <th>{{ column.name }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="{{ table.columns|length }}" class="text-center text-muted">
+                                    <i class="fas fa-spinner fa-spin"></i> Деректер сұраныс бойынша жүктеледі
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endfor %}
+
+<div class="system-info">
+    <h3><i class="fas fa-info-circle"></i> Жүйе ақпараты</h3>
+    <div class="info-grid">
+        <div class="info-item">
+            <span class="info-label">Сервер уақыты:</span>
+            <span class="info-value" id="serverTime">{{ now }}</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Кестелер саны:</span>
+            <span class="info-value">{{ tables|length }}</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Жалпы жазбалар саны:</span>
+            <span class="info-value">{{ tables|sum(attribute='count') }}</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Сервер уақытын жаңарту
+    function updateServerTime() {
+        const now = new Date();
+        document.getElementById('serverTime').textContent =
+            now.toLocaleString('kk-KZ');
+    }
+
+    setInterval(updateServerTime, 1000);
+    updateServerTime();
+
+    // Кесте деректерін түймені басқанда жүктеу
+    document.addEventListener('DOMContentLoaded', function() {
+        const collapseButtons = document.querySelectorAll('[data-toggle="collapse"]');
+        collapseButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const target = this.getAttribute('data-target');
+                const collapseElement = document.querySelector(target);
+
+                if (collapseElement.classList.contains('show')) {
+                    return;
+                }
+
+                const tableName = target.replace('#data-', '');
+
+                // API арқылы кесте деректерін жүктеу
+                fetch(`/api/table/${tableName}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const tbody = collapseElement.querySelector('tbody');
+                        tbody.innerHTML = '';
+
+                        if (data.error) {
+                            tbody.innerHTML = `
+                                <tr>
+                                    <td colspan="100" class="text-center text-danger">
+                                        ${data.error}
+                                    </td>
+                                </tr>
+                            `;
+                            return;
+                        }
+
+                        data.rows.forEach(row => {
+                            const tr = document.createElement('tr');
+                            Object.values(row).forEach(value => {
+                                const td = document.createElement('td');
+                                td.textContent = value !== null ? value : 'NULL';
+                                tr.appendChild(td);
+                            });
+                            tbody.appendChild(tr);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Кесте деректерін жүктеу қатесі:', error);
+                    });
+            });
+        });
+    });
+</script>
+{% endblock %}

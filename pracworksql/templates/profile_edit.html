@@ -1,0 +1,151 @@
+{% extends "layout.html" %}
+
+{% block title %}Профильді өңдеу - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-sidebar">
+        <div class="profile-header">
+            {% if user.avatar_path %}
+                <img src="{{ url_for('static', filename=user.avatar_path) }}"
+                     alt="{{ user.username }}"
+                     class="profile-avatar"
+                     id="avatarPreview"
+                     onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+            {% else %}
+                <div class="profile-avatar-placeholder" id="avatarPreviewPlaceholder">
+                    <i class="fas fa-user"></i>
+                </div>
+            {% endif %}
+            <h2>{{ user.first_name or user.username }}</h2>
+            <p class="profile-username">@{{ user.username }}</p>
+        </div>
+
+        <div class="profile-menu">
+            <a href="{{ url_for('profile') }}" class="profile-menu-item">
+                <i class="fas fa-arrow-left"></i> Профильге оралу
+            </a>
+        </div>
+    </div>
+
+    <div class="profile-content">
+        <div class="profile-section">
+            <h3><i class="fas fa-user-edit"></i> Профильді өңдеу</h3>
+
+            <form method="POST" action="{{ url_for('profile_edit') }}"
+                  enctype="multipart/form-data" class="profile-form">
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="first_name">Аты</label>
+                        <input type="text" id="first_name" name="first_name"
+                               value="{{ user.first_name or '' }}"
+                               placeholder="Атыңызды енгізіңіз">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="last_name">Тегі</label>
+                        <input type="text" id="last_name" name="last_name"
+                               value="{{ user.last_name or '' }}"
+                               placeholder="Тегіңізді енгізіңіз">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" name="email"
+                           value="{{ user.email }}" required
+                           placeholder="Email енгізіңіз">
+                </div>
+
+                <div class="form-group">
+                    <label for="phone">Телефон</label>
+                    <input type="tel" id="phone" name="phone"
+                           value="{{ user.phone or '' }}"
+                           placeholder="+7 (777) 123-45-67">
+                </div>
+
+                <div class="form-group">
+                    <label for="avatar">Профиль суреті</label>
+                    <div class="file-upload-group">
+                        <input type="file" id="avatar" name="avatar"
+                               accept="image/*" class="file-input"
+                               onchange="previewAvatar(this)">
+                        <button type="button" class="btn btn-outline btn-sm"
+                                onclick="document.getElementById('avatar').click()">
+                            <i class="fas fa-upload"></i> Жаңа сурет жүктеу
+                        </button>
+                        <small>Максималды өлшем: 2MB. Рұқсат етілген: JPG, PNG, GIF, WebP</small>
+                    </div>
+                </div>
+
+                <h4><i class="fas fa-map-marker-alt"></i> Жеткізу мекенжайы</h4>
+
+                <div class="form-group">
+                    <label for="address">Мекенжай</label>
+                    <input type="text" id="address" name="address"
+                           value="{{ customer.address if customer else '' }}"
+                           placeholder="Көше, үй, пәтер">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="city">Қала</label>
+                        <input type="text" id="city" name="city"
+                               value="{{ customer.city if customer else '' }}"
+                               placeholder="Мысалы: Алматы">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="country">Ел</label>
+                        <input type="text" id="country" name="country"
+                               value="{{ customer.country if customer else '' }}"
+                               placeholder="Мысалы: Қазақстан">
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Өзгерістерді сақтау
+                    </button>
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline">
+                        <i class="fas fa-times"></i> Бас тарту
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function previewAvatar(input) {
+        const preview = document.getElementById('avatarPreview');
+        const placeholder = document.getElementById('avatarPreviewPlaceholder');
+
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                if (preview) {
+                    preview.src = e.target.result;
+                } else if (placeholder) {
+                    placeholder.innerHTML = `<img src="${e.target.result}" class="profile-avatar">`;
+                }
+            }
+
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Файл өлшемін шектеу
+    document.getElementById('avatar').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file && file.size > 2 * 1024 * 1024) {
+            alert('Файл тым үлкен. Максималды өлшем: 2MB');
+            e.target.value = '';
+        }
+    });
+</script>
+{% endblock %}

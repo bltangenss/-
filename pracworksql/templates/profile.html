@@ -1,0 +1,158 @@
+{% extends "layout.html" %}
+
+{% block title %}Менің профилім - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-sidebar">
+        <div class="profile-header">
+            {% if user.avatar_path %}
+                <img src="{{ url_for('static', filename=user.avatar_path) }}"
+                     alt="{{ user.username }}"
+                     class="profile-avatar"
+                     onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+            {% else %}
+                <div class="profile-avatar-placeholder">
+                    <i class="fas fa-user"></i>
+                </div>
+            {% endif %}
+            <h2>{{ user.first_name or user.username }}</h2>
+            <p class="profile-username">@{{ user.username }}</p>
+            {% if user.role == 'admin' %}
+                <span class="badge badge-admin"><i class="fas fa-crown"></i> Әкімші</span>
+            {% else %}
+                <span class="badge badge-user"><i class="fas fa-user"></i> Пайдаланушы</span>
+            {% endif %}
+        </div>
+
+        <div class="profile-stats">
+            <div class="profile-stat">
+                <span class="stat-value">{{ orders|length }}</span>
+                <span class="stat-label">Тапсырыстар</span>
+            </div>
+            <div class="profile-stat">
+                <span class="stat-value">{{ user.created_at|date_format('%d.%m.%Y') }}</span>
+                <span class="stat-label">Бізбен</span>
+            </div>
+        </div>
+
+        <div class="profile-menu">
+            <a href="{{ url_for('profile_edit') }}" class="profile-menu-item active">
+                <i class="fas fa-user-edit"></i> Профильді өңдеу
+            </a>
+            <a href="{{ url_for('orders_page') }}" class="profile-menu-item">
+                <i class="fas fa-receipt"></i> Менің тапсырыстарым
+            </a>
+            {% if user.role == 'admin' %}
+                <a href="{{ url_for('manage_all') }}" class="profile-menu-item">
+                    <i class="fas fa-tachometer-alt"></i> Басқару панелі
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="profile-content">
+        <div class="profile-section">
+            <h3><i class="fas fa-info-circle"></i> Жеке ақпарат</h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <span class="info-label">Аты:</span>
+                    <span class="info-value">{{ user.first_name or 'Көрсетілмеген' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Тегі:</span>
+                    <span class="info-value">{{ user.last_name or 'Көрсетілмеген' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Email:</span>
+                    <span class="info-value">{{ user.email }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Телефон:</span>
+                    <span class="info-value">{{ user.phone or 'Көрсетілмеген' }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Тіркелу күні:</span>
+                    <span class="info-value">{{ user.created_at|date_format('%d.%m.%Y %H:%M') }}</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Соңғы кіру:</span>
+                    <span class="info-value">{{ user.last_login|date_format('%d.%m.%Y %H:%M') if user.last_login else 'Ешқашан' }}</span>
+                </div>
+            </div>
+        </div>
+
+        {% if user.address or user.city or user.country %}
+        <div class="profile-section">
+            <h3><i class="fas fa-map-marker-alt"></i> Жеткізу мекенжайы</h3>
+            <div class="info-grid">
+                {% if user.address %}
+                <div class="info-item">
+                    <span class="info-label">Мекенжай:</span>
+                    <span class="info-value">{{ user.address }}</span>
+                </div>
+                {% endif %}
+                {% if user.city %}
+                <div class="info-item">
+                    <span class="info-label">Қала:</span>
+                    <span class="info-value">{{ user.city }}</span>
+                </div>
+                {% endif %}
+                {% if user.country %}
+                <div class="info-item">
+                    <span class="info-label">Ел:</span>
+                    <span class="info-value">{{ user.country }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if orders %}
+        <div class="profile-section">
+            <h3><i class="fas fa-history"></i> Соңғы тапсырыстар</h3>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>№ Тапсырыс</th>
+                            <th>Күні</th>
+                            <th>Тұтынушы</th>
+                            <th>Сома</th>
+                            <th>Күйі</th>
+                            <th>Әрекеттер</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                        <tr>
+                            <td>#{{ order.order_id }}</td>
+                            <td>{{ order.order_date|date_format('%d.%m.%Y') }}</td>
+                            <td>{{ order.customer_name }}</td>
+                            <td>{{ order.total|kzt }}</td>
+                            <td>
+                                <span class="status-badge status-{{ order.status }}">
+                                    {{ order.status|title }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('orders_view', id=order.order_id) }}"
+                                   class="btn btn-outline btn-sm">
+                                    <i class="fas fa-eye"></i> Қарау
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="text-center">
+                <a href="{{ url_for('orders_page') }}" class="btn btn-outline">
+                    <i class="fas fa-list"></i> Барлық тапсырыстар
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

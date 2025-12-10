@@ -1,0 +1,261 @@
+{% extends "layout.html" %}
+
+{% block title %}Тұтынушылар - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-users"></i> Тұтынушыларды басқару</h1>
+    <p>Дүкеннің барлық тұтынушыларының тізімі</p>
+</div>
+
+<div class="toolbar">
+    <form method="GET" action="{{ url_for('customers_page') }}" class="search-form">
+        <div class="search-box">
+            <input type="text" name="q" value="{{ q }}"
+                   placeholder="Аты, телефон, email бойынша іздеу...">
+            <button type="submit" class="btn btn-outline">
+                <i class="fas fa-search"></i>
+            </button>
+        </div>
+    </form>
+
+    <button type="button" class="btn btn-primary"
+            onclick="document.getElementById('newCustomerModal').style.display='block'">
+        <i class="fas fa-plus"></i> Жаңа тұтынушы
+    </button>
+</div>
+
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Суреті</th>
+                <th>Аты</th>
+                <th>Телефон</th>
+                <th>Email</th>
+                <th>Мекенжай</th>
+                <th>Тіркелу күні</th>
+                <th>Әрекеттер</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>#{{ row.customer_id }}</td>
+                <td>
+                    {% if row.avatar_path %}
+                        <img src="{{ url_for('static', filename=row.avatar_path) }}"
+                             alt="{{ row.name }}"
+                             class="avatar-small"
+                             onerror="this.src='{{ url_for('static', filename='images/default-avatar.png') }}'">
+                    {% else %}
+                        <div class="avatar-small-placeholder">
+                            <i class="fas fa-user"></i>
+                        </div>
+                    {% endif %}
+                </td>
+                <td>
+                    <strong>{{ row.name }}</strong>
+                    {% if row.username %}
+                        <br><small class="text-muted">@{{ row.username }}</small>
+                    {% endif %}
+                </td>
+                <td>{{ row.phone or '—' }}</td>
+                <td>{{ row.email or '—' }}</td>
+                <td>
+                    {% if row.address %}
+                        {{ row.address }}
+                        {% if row.city %}<br><small>{{ row.city }}</small>{% endif %}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ row.created_at|date_format('%d.%m.%Y') }}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button type="button" class="btn btn-outline btn-sm"
+                                onclick="editCustomer({{ row.customer_id }})">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <a href="{{ url_for('customers_delete', id=row.customer_id) }}"
+                           class="btn btn-danger btn-sm"
+                           onclick="return confirm('Бұл тұтынушыны жоюға сенімдісіз бе?')">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="8" class="text-center">Тұтынушылар табылмады</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if pager.pages > 1 %}
+<div class="pagination">
+    {% if pager.has_prev %}
+        <a href="{{ url_for('customers_page', page=pager.prev, q=q) }}"
+           class="page-link">
+            <i class="fas fa-chevron-left"></i>
+        </a>
+    {% endif %}
+
+    {% for page_num in range(1, pager.pages + 1) %}
+        {% if page_num == pager.page %}
+            <span class="page-link active">{{ page_num }}</span>
+        {% elif page_num >= pager.page - 2 and page_num <= pager.page + 2 %}
+            <a href="{{ url_for('customers_page', page=page_num, q=q) }}"
+               class="page-link">{{ page_num }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if pager.has_next %}
+        <a href="{{ url_for('customers_page', page=pager.next, q=q) }}"
+           class="page-link">
+            <i class="fas fa-chevron-right"></i>
+        </a>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- Жаңа тұтынушы модалды терезесі -->
+<div id="newCustomerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-user-plus"></i> Жаңа тұтынушы</h3>
+            <span class="close" onclick="document.getElementById('newCustomerModal').style.display='none'">&times;</span>
+        </div>
+        <form method="POST" action="{{ url_for('customers_create') }}"
+              enctype="multipart/form-data">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="new_name">Аты *</label>
+                    <input type="text" id="new_name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="new_phone">Телефон</label>
+                    <input type="tel" id="new_phone" name="phone">
+                </div>
+                <div class="form-group">
+                    <label for="new_email">Email</label>
+                    <input type="email" id="new_email" name="email">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new_address">Мекенжай</label>
+                        <input type="text" id="new_address" name="address">
+                    </div>
+                    <div class="form-group">
+                        <label for="new_city">Қала</label>
+                        <input type="text" id="new_city" name="city">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="new_avatar">Суреті</label>
+                    <input type="file" id="new_avatar" name="avatar" accept="image/*">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('newCustomerModal').style.display='none'">
+                    Бас тарту
+                </button>
+                <button type="submit" class="btn btn-primary">Құру</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Өңдеу модалды терезесі -->
+<div id="editCustomerModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-edit"></i> Тұтынушыны өңдеу</h3>
+            <span class="close" onclick="document.getElementById('editCustomerModal').style.display='none'">&times;</span>
+        </div>
+        <form method="POST" id="editCustomerForm"
+              enctype="multipart/form-data">
+            <div class="modal-body">
+                <input type="hidden" id="edit_id" name="customer_id">
+                <div class="form-group">
+                    <label for="edit_name">Аты *</label>
+                    <input type="text" id="edit_name" name="name" required>
+                </div>
+                <div class="form-group">
+                    <label for="edit_phone">Телефон</label>
+                    <input type="tel" id="edit_phone" name="phone">
+                </div>
+                <div class="form-group">
+                    <label for="edit_email">Email</label>
+                    <input type="email" id="edit_email" name="email">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_address">Мекенжай</label>
+                        <input type="text" id="edit_address" name="address">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_city">Қала</label>
+                        <input type="text" id="edit_city" name="city">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit_avatar">Суреті</label>
+                    <input type="file" id="edit_avatar" name="avatar" accept="image/*">
+                    <small>Қазіргі суретті өзгертпеу үшін бос қалдырыңыз</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('editCustomerModal').style.display='none'">
+                    Бас тарту
+                </button>
+                <button type="submit" class="btn btn-primary">Сақтау</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Тұтынушыны өңдеу
+    function editCustomer(id) {
+        // Нақты қолдану кезінде мұнда AJAX сұранысы болады
+        // Мысал үшін статикалық деректерді қолданамыз
+        fetch(`/api/customers`)
+            .then(response => response.json())
+            .then(data => {
+                const customer = data.find(c => c.customer_id === id);
+                if (customer) {
+                    document.getElementById('edit_id').value = customer.customer_id;
+                    document.getElementById('edit_name').value = customer.name || '';
+                    document.getElementById('edit_phone').value = customer.phone || '';
+                    document.getElementById('edit_email').value = customer.email || '';
+                    document.getElementById('edit_address').value = customer.address || '';
+                    document.getElementById('edit_city').value = customer.city || '';
+
+                    // Форманың action атрибутын орнату
+                    document.getElementById('editCustomerForm').action =
+                        `/customers/${customer.customer_id}/edit`;
+
+                    document.getElementById('editCustomerModal').style.display = 'block';
+                }
+            });
+    }
+
+    // Модалды терезелерді сырттан басқанда жабу
+    window.onclick = function(event) {
+        const modals = document.getElementsByClassName('modal');
+        for (let modal of modals) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    }
+</script>
+{% endblock %}

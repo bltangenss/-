@@ -1,0 +1,317 @@
+{% extends "layout.html" %}
+
+{% block title %}Тауарлар - Сувенир Дүкені{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1><i class="fas fa-shopping-bag"></i> Тауарлар каталогы</h1>
+    <p>Біздің дүкеннің барлық тауарлары</p>
+</div>
+
+<div class="filters-toolbar">
+    <div class="filters-left">
+        <form method="GET" action="{{ url_for('products_page') }}" class="filters-form">
+            <div class="search-box">
+                <input type="text" name="q" value="{{ q }}"
+                       placeholder="Тауарларды іздеу...">
+                <button type="submit" class="btn btn-outline">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+
+            <select name="category" class="select-input" onchange="this.form.submit()">
+                <option value="">Барлық санаттар</option>
+                {% for cat in categories %}
+                    <option value="{{ cat.category }}"
+                            {% if category == cat.category %}selected{% endif %}>
+                        {{ cat.category }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <select name="sort" class="select-input" onchange="this.form.submit()">
+                <option value="created_at_desc" {% if sort == 'created_at_desc' %}selected{% endif %}>
+                    Жаңалары алдымен
+                </option>
+                <option value="created_at_asc" {% if sort == 'created_at_asc' %}selected{% endif %}>
+                    Ескілері алдымен
+                </option>
+                <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>
+                    Қымбаты алдымен
+                </option>
+                <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>
+                    Арзандары алдымен
+                </option>
+                <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>
+                    Аты бойынша (А-Я)
+                </option>
+                <option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>
+                    Аты бойынша (Я-А)
+                </option>
+            </select>
+        </form>
+    </div>
+
+    {% if session.role == 'admin' %}
+    <div class="filters-right">
+        <button type="button" class="btn btn-primary"
+                onclick="document.getElementById('newProductModal').style.display='block'">
+            <i class="fas fa-plus"></i> Жаңа тауар
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<div class="products-grid">
+    {% for product in rows %}
+    <div class="product-card">
+        <div class="product-image">
+            {% if product.image_path %}
+                <img src="{{ url_for('static', filename=product.image_path) }}"
+                     alt="{{ product.name }}"
+                     onerror="this.src='{{ url_for('static', filename='images/placeholder.jpg') }}'">
+            {% else %}
+                <img src="{{ url_for('static', filename='images/placeholder.jpg') }}"
+                     alt="{{ product.name }}">
+            {% endif %}
+            {% if product.category %}
+                <span class="product-category">{{ product.category }}</span>
+            {% endif %}
+        </div>
+        <div class="product-info">
+            <h3 class="product-title">{{ product.name }}</h3>
+            <p class="product-description">
+                {{ product.description[:100] }}{% if product.description|length > 100 %}...{% endif %}
+            </p>
+            <div class="product-meta">
+                <span class="product-price">{{ product.price|kzt }}</span>
+                <span class="stock-badge {% if product.quantity > 0 %}in-stock{% else %}out-of-stock{% endif %}">
+                    {% if product.quantity > 0 %}{{ product.quantity }} дана{% else %}Қолда жоқ{% endif %}
+                </span>
+            </div>
+            <div class="product-actions">
+                <a href="{{ url_for('orders_new') }}?product_id={{ product.product_id }}"
+                   class="btn btn-primary btn-sm"
+                   {% if product.quantity == 0 %}disabled{% endif %}>
+                    <i class="fas fa-cart-plus"></i> Тапсыру
+                </a>
+                {% if session.role == 'admin' %}
+                    <button type="button" class="btn btn-outline btn-sm"
+                            onclick="editProduct({{ product.product_id }})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <a href="{{ url_for('products_delete', id=product.product_id) }}"
+                       class="btn btn-danger btn-sm"
+                       onclick="return confirm('Бұл тауарды жоюға сенімдісіз бе?')">
+                        <i class="fas fa-trash"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="fas fa-box-open fa-3x"></i>
+        <h3>Тауарлар табылмады</h3>
+        <p>Іздеу параметрлерін өзгертіп көріңіз</p>
+    </div>
+    {% endfor %}
+</div>
+
+{% if pager.pages > 1 %}
+<div class="pagination">
+    {% if pager.has_prev %}
+        <a href="{{ url_for('products_page', page=pager.prev, q=q, category=category, sort=sort) }}"
+           class="page-link">
+            <i class="fas fa-chevron-left"></i>
+        </a>
+    {% endif %}
+
+    {% for page_num in range(1, pager.pages + 1) %}
+        {% if page_num == pager.page %}
+            <span class="page-link active">{{ page_num }}</span>
+        {% elif page_num >= pager.page - 2 and page_num <= pager.page + 2 %}
+            <a href="{{ url_for('products_page', page=page_num, q=q, category=category, sort=sort) }}"
+               class="page-link">{{ page_num }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if pager.has_next %}
+        <a href="{{ url_for('products_page', page=pager.next, q=q, category=category, sort=sort) }}"
+           class="page-link">
+            <i class="fas fa-chevron-right"></i>
+        </a>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if session.role == 'admin' %}
+<!-- Жаңа тауар модалды терезесі -->
+<div id="newProductModal" class="modal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h3><i class="fas fa-box"></i> Жаңа тауар</h3>
+            <span class="close" onclick="document.getElementById('newProductModal').style.display='none'">&times;</span>
+        </div>
+        <form method="POST" action="{{ url_for('products_create') }}"
+              enctype="multipart/form-data">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="new_name">Атауы *</label>
+                    <input type="text" id="new_name" name="name" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="new_price">Бағасы (₸) *</label>
+                        <input type="number" id="new_price" name="price"
+                               step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new_quantity">Саны *</label>
+                        <input type="number" id="new_quantity" name="quantity"
+                               min="0" value="0" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="new_category">Санаты</label>
+                    <select id="new_category" name="category" class="select-input">
+                        <option value="Сувенир">Сувенир</option>
+                        <option value="Зергерлік бұйымдар">Зергерлік бұйымдар</option>
+                        <option value="Әтірлер">Әтірлер</option>
+                        <option value="Аксессуарлар">Аксессуарлар</option>
+                        <option value="Ас ідіс ыдыстары">Ас ідіс ыдыстары</option>
+                        <option value="Киім">Киім</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="new_description">Сипаттамасы</label>
+                    <textarea id="new_description" name="description"
+                              rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="new_image">Тауар суреті</label>
+                    <input type="file" id="new_image" name="image" accept="image/*">
+                    <small>Ұсынылатын өлшем: 800x600px. Максималды өлшем: 2MB</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('newProductModal').style.display='none'">
+                    Бас тарту
+                </button>
+                <button type="submit" class="btn btn-primary">Тауар құру</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Тауарды өңдеу модалды терезесі -->
+<div id="editProductModal" class="modal">
+    <div class="modal-content wide">
+        <div class="modal-header">
+            <h3><i class="fas fa-edit"></i> Тауарды өңдеу</h3>
+            <span class="close" onclick="document.getElementById('editProductModal').style.display='none'">&times;</span>
+        </div>
+        <form method="POST" id="editProductForm" enctype="multipart/form-data">
+            <div class="modal-body">
+                <input type="hidden" id="edit_product_id" name="product_id">
+                <div class="form-group">
+                    <label for="edit_name">Атауы *</label>
+                    <input type="text" id="edit_name" name="name" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit_price">Бағасы (₸) *</label>
+                        <input type="number" id="edit_price" name="price"
+                               step="0.01" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_quantity">Саны *</label>
+                        <input type="number" id="edit_quantity" name="quantity"
+                               min="0" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="edit_category">Санаты</label>
+                    <select id="edit_category" name="category" class="select-input">
+                        <option value="Сувенир">Сувенир</option>
+                        <option value="Зергерлік бұйымдар">Зергерлік бұйымдар</option>
+                        <option value="Әтірлер">Әтірлер</option>
+                        <option value="Аксессуарлар">Аксессуарлар</option>
+                        <option value="Ас ідіс ыдыстары">Ас ідіс ыдыстары</option>
+                        <option value="Киім">Киім</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit_description">Сипаттамасы</label>
+                    <textarea id="edit_description" name="description"
+                              rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="edit_image">Тауар суреті</label>
+                    <input type="file" id="edit_image" name="image" accept="image/*">
+                    <small>Қазіргі суретті өзгертпеу үшін бос қалдырыңыз</small>
+                </div>
+                <div id="currentImage" class="current-image"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline"
+                        onclick="document.getElementById('editProductModal').style.display='none'">
+                    Бас тарту
+                </button>
+                <button type="submit" class="btn btn-primary">Өзгерістерді сақтау</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Тауарды өңдеу
+    function editProduct(id) {
+        fetch(`/api/products`)
+            .then(response => response.json())
+            .then(data => {
+                const product = data.find(p => p.product_id === id);
+                if (product) {
+                    document.getElementById('edit_product_id').value = product.product_id;
+                    document.getElementById('edit_name').value = product.name || '';
+                    document.getElementById('edit_price').value = product.price || 0;
+                    document.getElementById('edit_quantity').value = product.quantity || 0;
+                    document.getElementById('edit_category').value = product.category || 'Сувенир';
+                    document.getElementById('edit_description').value = product.description || '';
+
+                    // Қазіргі суретті көрсету
+                    const currentImageDiv = document.getElementById('currentImage');
+                    if (product.image_path) {
+                        currentImageDiv.innerHTML = `
+                            <label>Қазіргі сурет:</label>
+                            <img src="/static/${product.image_path}"
+                                 style="max-width: 200px; margin-top: 10px; border-radius: 5px;">
+                        `;
+                    } else {
+                        currentImageDiv.innerHTML = '';
+                    }
+
+                    // Форманың action атрибутын орнату
+                    document.getElementById('editProductForm').action =
+                        `/products/${product.product_id}/edit`;
+
+                    document.getElementById('editProductModal').style.display = 'block';
+                }
+            });
+    }
+
+    // Модалды терезелерді сырттан басқанда жабу
+    window.onclick = function(event) {
+        const modals = document.getElementsByClassName('modal');
+        for (let modal of modals) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+    }
+</script>
+{% endblock %}
